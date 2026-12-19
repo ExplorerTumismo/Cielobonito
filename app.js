@@ -124,7 +124,12 @@ function at(series, t) { // índice exacto de hora
 // ───────────────────────── red ─────────────────────────
 async function getJSON(url, opts = {}, encoding) {
   const r = await fetch(url, opts);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
+  if (!r.ok) {
+    // intenta leer el motivo que da el servidor (AEMET o el proxy)
+    let why = '';
+    try { const t = await r.text(); try { const j = JSON.parse(t); why = j.descripcion || j.reason || j.error || ''; } catch { why = t.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60); } } catch {}
+    const e = new Error('HTTP ' + r.status + (why ? ' · ' + why : '')); e.status = r.status; throw e;
+  }
   if (encoding) { const buf = await r.arrayBuffer(); return JSON.parse(new TextDecoder(encoding).decode(buf)); }
   return r.json();
 }
@@ -164,11 +169,12 @@ async function aemet(path) {
   const p = proxy();
   if (!p && !S.keys.aemet) throw new Error('nokey');
   const url = p ? `${p}/aemet/api${path}` : `https://opendata.aemet.es/opendata/api${path}?api_key=${encodeURIComponent(S.keys.aemet)}`;
-  const meta = await getJSON(url, {}, 'iso-8859-15');
+  let meta;
+  try { meta = await getJSON(url, {}, 'iso-8859-15'); } catch (e) { e.message = 'paso 1 · ' + e.message; throw e; }
   if (Array.isArray(meta)) return meta;
-  if (!meta.datos) throw new Error(meta.descripcion || 'AEMET sin datos');
+  if (!meta.datos) throw new Error('paso 1 · ' + (meta.descripcion || 'AEMET sin datos'));
   const datos = p ? meta.datos.replace(/^https?:\/\/opendata\.aemet\.es\/opendata/, `${p}/aemet`) : meta.datos;
-  return getJSON(datos, {}, 'iso-8859-15');
+  try { return await getJSON(datos, {}, 'iso-8859-15'); } catch (e) { e.message = 'paso 2 · ' + e.message; throw e; }
 }
 async function aemetMunicipios() {
   const c = LS.get('aemet.mun', null);

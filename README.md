@@ -44,6 +44,9 @@ wrangler secret put AEMET_KEY       # pega tu clave AEMET
 ```
 Pon la URL que devuelve (`https://cielo-proxy.<tu-cuenta>.workers.dev`) en Ajustes → URL del proxy. Con el proxy, las claves quedan en el servidor y no hace falta escribirlas en la app. Opcionalmente define `ALLOWED_ORIGIN` con la URL de tu PWA para que nadie más use tu proxy.
 
+### Si AEMET muestra un error
+Abre `https://tu-proxy.workers.dev/aemet-test` en Safari: el proxy prueba los dos pasos de AEMET (consulta y descarga de datos) y dice cuál falla. En la app, la fila de AEMET indica también el paso («paso 1» o «paso 2») y el motivo.
+
 ## Detalles técnicos
 - Sin dependencias de compilación: `index.html`, `app.js`, `sw.js`, `manifest.webmanifest`. Leaflet 1.9.4 desde unpkg.
 - Funciona sin conexión con la última predicción descargada (caché local de 20 min, se refresca al volver a la app).
